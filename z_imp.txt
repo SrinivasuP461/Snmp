@@ -1,0 +1,22 @@
+// Call SNMP GET
+window.pywebview.api.snmp_get("192.168.1.1", "1.3.6.1.2.1.1.1.0")
+  .then(response => console.log(response));
+
+// Call SNMP SET
+window.pywebview.api.snmp_set("192.168.1.1", "1.3.6.1.2.1.1.5.0", "NewName")
+  .then(response => console.log(response));
+
+
+pyinstaller --onefile --windowed --icon=snmp.ico ^
+--add-data "index.html;." ^  
+--add-binary "SnmpGet.exe;." ^
+--add-binary "SnmpSet.exe;." ^
+--add-data "BEL_LOGO.svg;." ^
+--add-data "boxicons.css;." ^
+--add-data "boxicons.eot;." ^
+--add-data "boxicons.svg;." ^
+--add-data "boxicons.ttf;." ^
+--add-data "boxicons.woff;." ^
+--add-data "boxicons.woff2;." ^
+--add-data "tailwind_design.js;." ^
+--name snmp_app app.py

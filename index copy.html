@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vehicle SATCOM OTM Terminal</title>
+
+    <!-- Tailwind -->
+    <script src="tailwind_design.js"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+
+    <!-- Icons -->
+    <link href="boxicons.css" rel="stylesheet">
+
+    <style>
+        /* ---------- SIDEBAR ---------- */
+        .sidebar {
+            z-index: 50;
+        }
+
+        .sidebar.collapsed .sidebar-label {
+            display: none;
+        }
+
+        /* ---------- TOOLTIP ---------- */
+        .tooltip {
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #1f2937;
+            color: white;
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s;
+            white-space: nowrap;
+            z-index: 999;
+        }
+
+        .sidebar.collapsed .sidebar-link:hover .tooltip {
+            opacity: 1;
+        }
+
+        /* ---------- CARD ---------- */
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, .6);
+            transition: all 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Technical removal of number spinners */
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        .status-indicator {
+            width: 5rem;
+            height: 1.5rem;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.75rem;
+            color: white;
+        }
+
+        .glow-green {
+            box-shadow: 0 0 10px #34D399;
+        }
+
+        .glow-red {
+            box-shadow: 0 0 10px #F87171;
+        }
+
+        /* ---------- TOP SELECTOR CARDS ---------- */
+        .top-selector-card {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .top-selector-card:hover {
+            background-color: #22c55e;
+            color: white;
+        }
+
+        .top-selector-card.active {
+            background-color: #16a34a;
+            color: white;
+        }
+    </style>
+</head>
+
+<body class="h-full bg-gray-100 text-gray-900 dark:bg-zinc-900 dark:text-gray-200 transition">
+
+    <!-- ---------- NAVBAR ---------- -->
+    <nav
+        class="fixed top-0 left-0 right-0 h-14 bg-white dark:bg-zinc-800 border-b border-gray-200 dark:border-zinc-700 flex items-center justify-between px-4 z-50">
+        <div class="flex items-center gap-3">
+            <i id="menuBtn" class="bx bx-menu text-2xl cursor-pointer md:hidden"></i>
+            <img src="BEL_LOGO.svg" alt="BEL Logo" class="w-6 h-6" />
+            <span class="font-semibold">BUC Management & Control</span>
+            <i id="collapseBtn" class="bx bx-chevrons-left text-xl cursor-pointer hidden md:block"></i>
+        </div>
+
+        <label class="relative inline-flex items-center cursor-pointer w-16 h-8">
+            <input type="checkbox" id="themeToggle" class="sr-only peer" />
+            <div class="w-full h-full bg-gray-300 dark:bg-zinc-700 rounded-full transition-colors duration-300"></div>
+            <div
+                class="absolute left-1 top-1 w-6 h-6 bg-white dark:bg-gray-200 rounded-full flex items-center justify-center transition-transform duration-300 peer-checked:translate-x-8">
+                <i
+                    class="bx bx-sun text-yellow-500 text-sm absolute opacity-100 dark:opacity-0 transition-opacity duration-300"></i>
+                <i
+                    class="bx bx-moon text-gray-800 text-sm absolute opacity-0 dark:opacity-100 transition-opacity duration-300"></i>
+            </div>
+        </label>
+    </nav>
+
+    <!-- ---------- SIDEBAR ---------- -->
+    <aside id="sidebar"
+        class="sidebar fixed top-14 left-0 h-[calc(100%-3.5rem)] w-56 bg-gray-200 dark:bg-zinc-800 p-4 transition-all md:translate-x-0 -translate-x-full">
+
+        <ul class="space-y-2">
+            <li class="sidebar-link relative flex items-center gap-3 p-2 rounded hover:bg-green-500 hover:text-white">
+                <i class="bx bx-grid-alt text-xl"></i>
+                <span class="sidebar-label">Dashboard</span>
+                <span class="tooltip">Dashboard</span>
+            </li>
+            <li class="sidebar-link relative flex items-center gap-3 p-2 rounded hover:bg-green-500 hover:text-white">
+                <i class="bx bx-signal-5 text-xl"></i>
+                <span class="sidebar-label">Telemetry</span>
+                <span class="tooltip">Telemetry</span>
+            </li>
+            <li class="sidebar-link relative flex items-center gap-3 p-2 rounded hover:bg-green-500 hover:text-white">
+                <i class="bx bx-bell text-xl"></i>
+                <span class="sidebar-label">Alarms</span>
+                <span class="tooltip">Alarms</span>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- ---------- MAIN ---------- -->
+    <main id="main" class="pt-16 md:ml-56 p-6 pb-20 transition-all">
+
+        <!-- ---------- TOP 3 SELECTOR CARDS ---------- -->
+        <div class="grid grid-cols-3 gap-4 mb-4">
+            <div class="top-selector-card card active" onclick="showSection('health')">Health</div>
+            <div class="top-selector-card card" onclick="showSection('status')">Status</div>
+            <div class="top-selector-card card" onclick="showSection('config')">Configuration</div>
+        </div>
+
+        <!-- ================= HEALTH SECTION ================= -->
+        <div id="health-section" class="section-view">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+
+                <!-- Health Card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-heart text-red-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            Health
+                        </h5>
+                    </div>
+
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-pulse text-red-500"></i>
+                                Band Input Overdrive
+                            </div>
+                            <div id="band_overdrive_status" class="status-indicator bg-green-500 glow-green">Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-lock-alt text-blue-500"></i>
+                                PLO Lock Status
+                            </div>
+                            <div id="plo_lock_status" class="status-indicator bg-green-500 glow-green">Healthy</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-broadcast text-purple-500"></i>
+                                LO Power Level
+                            </div>
+                            <div id="lo_power_level_status" class="status-indicator bg-green-500 glow-green">Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-wind text-cyan-500"></i>
+                                Fan Health
+                            </div>
+                            <div id="fan_health_status" class="status-indicator bg-green-500 glow-green">Healthy</div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-bolt-circle text-yellow-500"></i>
+                                Input Power
+                            </div>
+                            <div id="input_power_status" class="status-indicator bg-green-500 glow-green">Healthy</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-bar-chart text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            Performance
+                        </h5>
+                    </div>
+
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-signal-4 text-green-500"></i>
+                                VSWR
+                            </div>
+                            <div id="vswr_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-transfer-alt text-blue-500"></i>
+                                TX Forward Power
+                            </div>
+                            <div id="tx_forward_power_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-tachometer  text-red-500"></i>
+                                Temperature Health HPD
+                            </div>
+                            <div id="temp_health_hpd_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-list-check text-purple-500"></i>
+                                Sequence Health
+                            </div>
+                            <div id="sequence_health_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-battery text-yellow-500"></i>
+                                DC Health 28V
+                            </div>
+                            <div id="dc_health_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
+
+            </div>
+
+
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+                <!-- Alarm card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-bell text-yellow-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            Alarm
+                        </h5>
+                    </div>
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+                        <div class="grid grid-cols-2 gap-6 items-center">
+                            <div class="font-bold flex items-center gap-2">
+                                <!-- Alarm-style icon on the left -->
+                                <i class="bx bx-error text-red-500 text-lg"></i>
+                                <span>Buc Alarm</span>
+                            </div>
+                            <div id="buc_alarm_status" class="status-indicator bg-green-500 glow-green">Healthy</div>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Empty Card -->
+                <div
+                    class="bg-transparent dark:bg-transparent rounded-xl shadow-none border border-transparent mt-6 p-6">
+                </div>
+
+
+
+
+            </div>
+
+        </div>
+
+        <!-- ================= STATUS SECTION ================= -->
+        <div id="status-section" class="section-view hidden">
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5">
+
+                <!-- BUC Info Card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <!-- Header -->
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-info-circle text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            BUC Info
+                        </h5>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+
+                        <!-- Serial Number -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold col-span-1">
+                                <i class="bx bx-hash text-blue-500"></i>
+                                BUC Serial Number
+                            </div>
+                            <input type="text" id="buc_serial_number"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Software Version -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-code-alt text-purple-500"></i>
+                                Software Version
+                            </div>
+                            <input type="text" id="software_version"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Firmware Version -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-chip text-indigo-500"></i>
+                                Firmware Version
+                            </div>
+                            <input type="text" id="firmware_version"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- MAC Address -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-network-chart text-green-500"></i>
+                                MAC Address
+                            </div>
+                            <input type="text" id="mac_address"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Operation Time -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-time text-yellow-500"></i>
+                                Operation Time
+                            </div>
+                            <input type="text" id="operation_time" placeholder="hh:mm:ss"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Date of Manufacture -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-calendar text-red-500"></i>
+                                Date of Manufacture
+                            </div>
+                            <input type="date" id="manufacture_date"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                    </div>
+                </div>
+
+
+                <!-- TX/BUC Status Card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <!-- Header -->
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-bar-chart text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            TX / BUC Status
+                        </h5>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+
+                        <!-- TX Forward Power -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-transfer-alt text-blue-500"></i>
+                                TX Forward Power
+                            </div>
+                            <input type="number" id="tx_forward_power"
+                                class="col-span-1 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                            <div>dbm</div>
+                        </div>
+
+                        <!-- RF Digital Attenuation -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-slider-alt text-purple-500"></i>
+                                RF Digital Attenuation
+                            </div>
+                            <input type="number" id="rf_digital_attenuation"
+                                class="col-span-1 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                            <div>db</div>
+                        </div>
+
+                        <!-- 10 MHz Source -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-broadcast text-indigo-500"></i>
+                                10 MHz Source
+                            </div>
+                            <input type="number" id="mhz_source"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- TX On/Off Status -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-power-off text-red-500"></i>
+                                TX On/Off Status
+                            </div>
+                            <input type="number" id="tx_on_off_status"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- BUC Health Status -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-heart text-green-500"></i>
+                                BUC Health Status
+                            </div>
+                            <div id="buc_health_status" class="status-indicator bg-green-500 glow-green">
+                                Healthy
+                            </div>
+                        </div>
+
+                        <!-- BUC Master / Slave -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-git-branch text-yellow-500"></i>
+                                BUC Master / Slave
+                            </div>
+                            <div id="buc_master_slave" class="status-indicator bg-green-500 glow-green">
+                                Master
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+
+
+            </div>
+        </div>
+
+        <!-- ================= CONFIG SECTION ================= -->
+        <div id="config-section" class="section-view hidden">
+            <!-- <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+                <div class="h-36 rounded-xl bg-white dark:bg-zinc-900 shadow-lg p-4 mt-6"></div>
+                <div class="h-36 rounded-xl bg-white dark:bg-zinc-900 shadow-lg p-4 mt-6"></div>
+            </div> -->
+            <!-- ========================== -->
+            <!-- ============================ -->
+
+
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <!-- Header -->
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-network-chart text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            SNMP GET
+                        </h5>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+                        <!-- Host -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-server text-blue-500"></i> Host
+                            </div>
+                            <input type="text" id="get_host" placeholder="e.g. 10.0.0.1"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+
+                        <!-- OID -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-hash text-purple-500"></i> OID
+                            </div>
+                            <input type="text" id="get_oid" placeholder="e.g. .1.3.6.1.2.1.1.1.0"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Community -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-lock-alt text-yellow-500"></i> Community
+                            </div>
+                            <select id="get_comm" class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                                <option value="public" selected>public (READ)</option>
+                                <option value="private">private (READ/WRITE)</option>
+                            </select>
+                        </div>
+
+                        <!-- Button -->
+                        <div class="flex justify-end">
+                            <button onclick="doGet()"
+                                class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg">
+                                Run SNMP GET
+                            </button>
+                        </div>
+
+                        <!-- Output -->
+                        <div>
+                            <pre id="output"
+                                class="bg-zinc-100 dark:bg-zinc-800 rounded-lg p-3 text-xs overflow-auto"></pre>
+                        </div>
+
+
+                    </div>
+                </div>
+
+                <!-- second card -->
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <!-- Header -->
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-edit-alt text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            SNMP SET
+                        </h5>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="space-y-6 mt-4 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+
+                        <!-- Host -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-server text-blue-500"></i> Host
+                            </div>
+                            <input type="text" id="set_host" placeholder="e.g. 10.0.0.1"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- OID -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-hash text-purple-500"></i> OID
+                            </div>
+                            <input type="text" id="set_oid" placeholder="e.g. .1.3.6.1.2.1.1.5.0"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Value -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-message-rounded-edit text-green-500"></i> Value
+                            </div>
+                            <input type="text" id="set_value" placeholder="Enter value"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <!-- Type -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-code text-yellow-500"></i> Type
+                            </div>
+                            <select id="set_type" class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                                <option value="str" selected>String (OCTET STRING)</option>
+                                <option value="int">Integer</option>
+                                <option value="uint">Unsigned Integer</option>
+                            </select>
+                        </div>
+
+                        <!-- Community -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-lock-alt text-red-500"></i> Community
+                            </div>
+                            <select id="set_comm" class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                                <option value="private" selected>private (WRITE)</option>
+                                <option value="public">public (READ only)</option>
+                            </select>
+                        </div>
+
+                        <!-- Button -->
+                        <div class="flex justify-end">
+                            <button onclick="doSet()"
+                                class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg">
+                                Run SNMP SET
+                            </button>
+                        </div>
+
+
+
+                    </div>
+                </div>
+
+                <!-- second card end -->
+
+            </div>
+            <!-- ============================= -->
+            <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-5">
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <!-- Header -->
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-cog text-indigo-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            Network Settings
+                        </h5>
+                    </div>
+
+                    <!-- Body -->
+                    <div class="space-y-6 mt-6 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-devices text-blue-500"></i> Interface
+                            </div>
+                            <select id="iface" class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                                <option value="Wi-Fi">Wi-Fi</option>
+                                <option value="Ethernet">Ethernet</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-globe text-green-500"></i> IP Address
+                            </div>
+                            <input type="text" id="ip"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-mask text-purple-500"></i> Subnet Mask
+                            </div>
+                            <input type="text" id="subnet"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-git-branch text-yellow-500"></i> Gateway
+                            </div>
+                            <input type="text" id="gateway"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-bell text-red-500"></i> Trap ID
+                            </div>
+                            <input type="text" id="trap" placeholder="12345"
+                                class="col-span-2 rounded-lg border px-3 py-1.5 dark:bg-zinc-800">
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button onclick="fetchNetwork()"
+                                class="bg-zinc-500 hover:bg-zinc-600 text-white font-bold py-2 px-4 rounded-lg">
+                                Fetch
+                            </button>
+                            <button onclick="setNetwork()"
+                                class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg">
+                                Set
+                            </button>
+                        </div>
+
+                        <p id="status" class="text-xs text-gray-500"></p>
+                    </div>
+                </div>
+
+
+
+                <div
+                    class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-gray-200 dark:border-zinc-800 mt-6 p-6">
+
+                    <div
+                        class="bg-gray-50 dark:bg-zinc-800/50 border-b border-gray-200 dark:border-zinc-700 px-6 py-4 flex items-center gap-3">
+                        <i class="bx bx-radar text-emerald-500 text-lg"></i>
+                        <h5 class="text-gray-800 dark:text-gray-100 font-extrabold tracking-widest uppercase text-xs">
+                            SNMP Live Monitor
+                        </h5>
+                    </div>
+
+                    <div class="space-y-6 mt-6 text-sm font-semibold text-gray-700 dark:text-zinc-300">
+
+                        <!-- <div class="grid grid-cols-2 gap-4 items-center">
+                            <div class="flex items-center gap-2 font-bold"><i class="bx bx-server text-blue-500"></i>
+                                Host
+                            </div>
+                            <input id="live-host" type="text" value="127.0.0.1"
+                                class="col-span-1 rounded-lg border px-3 py-1.5 dark:bg-zinc-800" disabled>
+                        </div> -->
+
+
+                        <!-- test -->
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <label class="flex items-center gap-2 font-bold col-span-1">
+                                <i class="bx bx-server text-blue-500"></i>
+                                Host
+                            </label>
+
+                            <input id="live-host" type="text" value="127.0.0.1" disabled
+                                class="col-span-2 rounded-lg border px-3 py-1.5 bg-gray-100 dark:bg-zinc-800 text-gray-500 dark:text-zinc-400 cursor-not-allowed">
+                        </div>
+
+
+                        <div class="grid grid-cols-3 gap-4 items-center">
+                            <label for="set_speed" class="flex items-center gap-2 font-bold">
+                                <i class="bx bx-pulse text-blue-500"></i>
+                                Poll Interval
+                            </label>
+
+                            <input id="speed_input" type="number" min="100" step="100" value="500" placeholder="e.g. 500"
+                                class="rounded-lg border px-3 py-1.5 dark:bg-zinc-800 col-span-1">
+
+                            <span class="text-xs text-gray-500 dark:text-zinc-400">
+                                ms
+                            </span>
+                        </div>
+                        <!-- test -->
+
+                        <div class="flex justify-end">
+                            <button onclick="speed_set()"
+                                class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-2 px-4 rounded-lg">
+                                Speed SET
+                            </button>
+                        </div>
+
+                        <div>
+                            <pre id="live-result"
+                                class="bg-zinc-100 dark:bg-zinc-800 rounded-lg p-3 text-xs overflow-auto min-h-[100px]"></pre>
+                        </div>
+
+                        <button id="color" style="height: 10px; width: 10px;">1212248</button>
+
+
+                    </div>
+                </div>
+
+                <!-- ////////////////// -->
+            </div>
+            <!-- ============================ -->
+
+        </div>
+
+        <!-- ////////////////// -->
+        <!-- ////////////////// -->
+
+
+
+
+    </main>
+
+    <!-- ---------- FOOTER ---------- -->
+    <footer
+        class="fixed bottom-0 left-0 right-0 h-12 bg-white dark:bg-zinc-800 border-t border-gray-200 dark:border-zinc-700 flex items-center justify-between px-6 text-xs text-gray-500 dark:text-zinc-400 transition-all md:ml-56">
+
+        <div class="flex items-center gap-2">
+            <i class="bx bx-satellite text-sm"></i>
+            <span>Vehicle SATCOM OTM Terminal</span>
+        </div>
+
+        <div class="font-mono uppercase tracking-widest text-[10px]">
+            Link Status: <span class="text-green-500">Nominal</span>
+        </div>
+    </footer>
+
+    <!-- ---------- SCRIPT ---------- -->
+    <script>
+        /* ---------- THEME ---------- */
+        const themeToggle = document.getElementById('themeToggle');
+        const html = document.documentElement;
+
+        html.classList.remove('dark');
+        themeToggle.checked = false;
+
+        themeToggle.addEventListener('change', () => {
+            html.classList.toggle('dark', themeToggle.checked);
+        });
+
+        /* ---------- SIDEBAR ---------- */
+        const sidebar = document.getElementById('sidebar');
+        const main = document.getElementById('main');
+        const collapseBtn = document.getElementById('collapseBtn');
+        const menuBtn = document.getElementById('menuBtn');
+
+        let collapsed = false;
+
+        collapseBtn.onclick = () => {
+            collapsed = !collapsed;
+            sidebar.classList.toggle('collapsed', collapsed);
+            sidebar.style.width = collapsed ? '64px' : '224px';
+            main.style.marginLeft = collapsed ? '64px' : '224px';
+            document.querySelector('footer').style.marginLeft =
+                collapsed ? '64px' : '224px';
+            collapseBtn.className = collapsed
+                ? 'bx bx-chevrons-right text-xl cursor-pointer'
+                : 'bx bx-chevrons-left text-xl cursor-pointer';
+        };
+
+        menuBtn.onclick = () =>
+            sidebar.classList.toggle('-translate-x-full');
+
+        window.addEventListener('load', () => {
+            const btn = document.getElementById('collapseBtn');
+            if (btn) btn.click();
+        });
+
+        /* ---------- HEALTH STATUS ---------- */
+        function setHealthStatus(id, healthy) {
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            if (healthy) {
+                el.textContent = "Healthy";
+                el.classList.remove("bg-red-500", "glow-red");
+                el.classList.add("bg-green-500", "glow-green");
+            } else {
+                el.textContent = "Unhealthy";
+                el.classList.remove("bg-green-500", "glow-green");
+                el.classList.add("bg-red-500", "glow-red");
+            }
+        }
+
+        // Example statuses
+        setHealthStatus("band_overdrive_status", true);
+        setHealthStatus("plo_lock_status", true);
+
+        /* ---------- TAB SWITCHING ---------- */
+        function showSection(section) {
+            const sections = {
+                health: document.getElementById('health-section'),
+                status: document.getElementById('status-section'),
+                config: document.getElementById('config-section')
+            };
+
+            Object.values(sections).forEach(sec => sec.classList.add('hidden'));
+            sections[section].classList.remove('hidden');
+
+            // Active styling
+            document.querySelectorAll('.top-selector-card').forEach(card => card.classList.remove('active'));
+            const cardMap = { health: 0, status: 1, config: 2 };
+            document.querySelectorAll('.top-selector-card')[cardMap[section]].classList.add('active');
+        }
+
+        window.addEventListener('load', () => showSection('health'));
+
+
+        async function doGet() {
+            const host = document.getElementById("get_host").value;
+            const oid = document.getElementById("get_oid").value;
+            const comm = document.getElementById("get_comm").value;
+
+            const result = await window.pywebview.api.snmp_get(host, oid, comm);
+            document.getElementById("output").textContent =
+                JSON.stringify(result, null, 2);
+        }
+
+        async function doSet() {
+            const host = document.getElementById("set_host").value;
+            const oid = document.getElementById("set_oid").value;
+            const value = document.getElementById("set_value").value;
+            const type = document.getElementById("set_type").value;
+            const comm = document.getElementById("set_comm").value;
+
+            const result = await window.pywebview.api.snmp_set(
+                host, oid, value, type, comm
+            );
+
+            document.getElementById("output").textContent =
+                JSON.stringify(result, null, 2);
+        }
+
+
+        // Fetch network info
+        function fetchNetwork() {
+            const iface = document.getElementById("iface").value;
+            window.pywebview.api.get_network_info(iface).then(response => {
+                if (response.success) {
+                    document.getElementById("ip").value = response.ip;
+                    document.getElementById("subnet").value = response.subnet;
+                    document.getElementById("gateway").value = response.gateway;
+                    document.getElementById("status").innerText = "Fetched current network info.";
+                } else {
+                    document.getElementById("status").innerText = "Error: " + response.error;
+                }
+            });
+        }
+
+        // Set network info
+        function setNetwork() {
+            const iface = document.getElementById("iface").value;
+            const ip = document.getElementById("ip").value;
+            const subnet = document.getElementById("subnet").value;
+            const gateway = document.getElementById("gateway").value;
+            const trap = document.getElementById("trap").value;
+
+            window.pywebview.api.set_network_settings(iface, ip, subnet, gateway, trap).then(response => {
+                document.getElementById("status").innerText =
+                    response.success ? response.message : "Error: " + response.error;
+            });
+        }
+
+        // ------------------------
+        // Live Monitor
+        // ------------------------
+        var variable1_az;
+
+
+        const liveOids = [
+            "1.3.6.1.2.1.1.7.0",
+            "1.3.6.1.2.1.1.1.0"
+        ];
+
+        let liveInterval = null;
+
+        function startLiveMonitor() {
+            const host = document.getElementById("live-host").value;
+            const result = document.getElementById("live-result");
+            if (!host) { alert("Please enter host."); return; }
+
+            if (liveInterval) clearInterval(liveInterval);
+
+            liveInterval = setInterval(async () => {
+                try {
+                    const data = await window.pywebview.api.snmp_get_bulk(host, liveOids);
+
+                    // testing
+                    variable1_az = data["1.3.6.1.2.1.1.7.0"];
+                    // variable1_az = data["1.3.6.1.2.1.1.1.0"];
+
+
+                    // testing
+                    let output = "";
+                    for (const oid of liveOids) output += `${oid}: ${data[oid]}\n`;
+                    result.textContent = output;
+                    check();
+                } catch (err) { result.textContent = `Error: ${err}`; }
+            }, current_speed_value);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => startLiveMonitor());
+
+
+        function check() {
+            if (variable1_az === 76 || variable1_az === "76") {
+                color.textContent = variable1_az;
+                   setHealthStatus("band_overdrive_status", false);
+        setHealthStatus("plo_lock_status", false);
+            } else {
+                color.textContent = "illegal";
+
+            }
+        }
+
+
+
+let current_speed_value = 500;
+
+function speed_set()
+{
+    current_speed_value = parseInt(document.getElementById("speed_input").value, 10);
+}
+
+
+    </script>
+
+</body>
+
+</html>

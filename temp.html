@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SNMP Tool</title>
+    <script src="tailwind_design.js"></script>
+    <link href="boxicons.css" rel="stylesheet">
+</head>
+
+<body class="bg-gray-100 dark:bg-zinc-900 min-h-screen p-6">
+
+    <div class="max-w-6xl mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-6 text-gray-800 dark:text-gray-100">
+            SNMP Tool
+        </h1>
+
+        <div class="grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-6">
+
+            <!-- ================= SNMP GET ================= -->
+            <div class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl p-6">
+                <h2 class="font-bold mb-4">SNMP GET</h2>
+
+                <div class="space-y-4 text-sm">
+
+                    <input id="get-host" value="127.0.0.1" placeholder="Host"
+                        class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+
+                    <input id="get-oid" value="1.3.6.1.2.1.1.1.0" placeholder="OID"
+                        class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+
+                    <select id="get-community" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+                        <option value="public">public</option>
+                        <option value="private">private</option>
+                    </select>
+
+                    <select id="get-version" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+                        <option value="1">SNMP v1</option>
+                        <option value="2c" selected>SNMP v2c</option>
+                        <option value="3">SNMP v3</option>
+                    </select>
+
+                    <button onclick="snmpGet()"
+                        class="bg-indigo-500 hover:bg-indigo-600 text-white rounded py-2 w-full">
+                        Run GET
+                    </button>
+
+                    <pre id="get-result" class="bg-zinc-100 dark:bg-zinc-800 p-3 rounded min-h-[60px]"></pre>
+                </div>
+            </div>
+
+            <!-- ================= SNMP SET ================= -->
+            <div class="bg-white dark:bg-zinc-900 rounded-xl shadow-2xl p-6">
+                <h2 class="font-bold mb-4">SNMP SET</h2>
+
+                <div class="space-y-4 text-sm">
+
+                    <input id="set-host" placeholder="Host" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+
+                    <input id="set-oid" placeholder="OID" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+
+                    <input id="set-value" placeholder="Value" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+
+                    <select id="set-community" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+                        <option value="private">private</option>
+                        <option value="public">public</option>
+                    </select>
+
+                    <select id="set-version" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+                        <option value="1">SNMP v1</option>
+                        <option value="2c" selected>SNMP v2c</option>
+                        <option value="3">SNMP v3</option>
+                    </select>
+
+                    <select id="set-type" class="w-full rounded border px-3 py-2 dark:bg-zinc-800">
+                        <option value="str">String</option>
+                        <option value="i">Integer</option>
+                        <option value="u">Unsigned</option>
+                        <option value="t">Timeticks</option>
+                        <option value="o">OID</option>
+                        <option value="a">IP Address</option>
+                    </select>
+
+                    <button onclick="snmpSet()" class="bg-green-500 hover:bg-green-600 text-white rounded py-2 w-full">
+                        Run SET
+                    </button>
+
+                    <pre id="set-result" class="bg-zinc-100 dark:bg-zinc-800 p-3 rounded min-h-[60px]"></pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        async function snmpGet() {
+            const host = get("get-host")
+            const oid = get("get-oid")
+            const community = get("get-community")
+            const version = get("get-version")
+
+            const res = await pywebview.api.snmp_get(host, oid, community, version)
+            document.getElementById("get-result").textContent =
+                res.success ? res.value : res.error
+        }
+
+        async function snmpSet() {
+            const host = get("set-host")
+            const oid = get("set-oid")
+            const value = get("set-value")
+            const community = get("set-community")
+            const version = get("set-version")
+            const type = get("set-type")
+
+            const res = await pywebview.api.snmp_set(
+                host, oid, value, type, community, version
+            )
+
+            document.getElementById("set-result").textContent =
+                res.success ? res.message : res.error
+        }
+
+        function get(id) {
+            return document.getElementById(id).value
+        }
+
+
+
+        // ------------------------
+        // Live Monitor
+        // ------------------------
+
+        var variable1_az;
+
+
+        const liveOids = [
+            "1.3.6.1.2.1.1.7.0",
+            "1.3.6.1.2.1.1.1.0"
+        ];
+
+        let liveInterval = null;
+
+        function startLiveMonitor() {
+            const host = document.getElementById("live-host").value;
+            const result = document.getElementById("live-result");
+            if (!host) { alert("Please enter host."); return; }
+
+            if (liveInterval) clearInterval(liveInterval);
+
+            liveInterval = setInterval(async () => {
+                try {
+                    const data = await window.pywebview.api.snmp_get_bulk(host, liveOids);
+
+                    // testing
+                    variable1_az = data["1.3.6.1.2.1.1.7.0"];
+                    // variable1_az = data["1.3.6.1.2.1.1.1.0"];
+
+
+                    // testing
+                    let output = "";
+                    for (const oid of liveOids) output += `${oid}: ${data[oid]}\n`;
+                    result.textContent = output;
+                    check();
+                } catch (err) { result.textContent = `Error: ${err}`; }
+            }, 500);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => startLiveMonitor());
+
+
+        function check() {
+            if (variable1_az === 76 || variable1_az === "76") {
+                color.textContent = variable1_az;
+            } else {
+                color.textContent = "illegal";
+
+            }
+        }
+    </script>
+
+</body>
+
+</html>
